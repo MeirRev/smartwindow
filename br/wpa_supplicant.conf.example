@@ -1,0 +1,14 @@
+network={
+	ssid="YOUR_WIFI_NAME"
+	#psk="YOUR_WIFI_PASSWORD"
+	psk="YOUR_WIFI_PASSWORD"
+}
+network={
+        ssid="YOUR_WIFI_NAME"
+        psk="YOUR_WIFI_PASSWORD"
+}
+network={
+	ssid="YOUR_WIFI_NAME"
+	#psk="YOUR_WIFI_PASSWORD"
+	psk="YOUR_WIFI_PASSWORD"
+}
