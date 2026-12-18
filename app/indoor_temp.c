@@ -1,9 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>     
+#include "config.h"
 
-#define READ_PERIOD_S  5
-#define MAX_FAILURES   3
 
 
 int read_temp(const char *sensor, double *temp)        /* <<< int: success (0) or failure (-1) */
@@ -77,6 +76,6 @@ int main(int argc, char *argv[])
                        failures, MAX_FAILURES);
         }
 
-        sleep(READ_PERIOD_S);
+        sleep(TEMP_READ_S);
     }
 }

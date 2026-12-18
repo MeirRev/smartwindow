@@ -1,0 +1,30 @@
+/* config.h - Smart Window default settings, shared by all source files.
+ * These are the built-in defaults (FR-19).
+ * /etc/smartwindow.conf can override them at startup (FR-18). */
+#ifndef CONFIG_H
+#define CONFIG_H
+
+/* Winter mode (FR-02, FR-03) */
+#define WINTER_OPEN_C       19.0
+#define WINTER_CLOSE_C      17.0
+
+/* Summer mode (FR-04, FR-05) */
+#define SUMMER_DIFF_C        2.0
+
+/* Window movement (FR-13): never less than 3 s */
+#define MOVE_TIME_S          3
+
+/* Rain (FR-07, FR-08) */
+#define RAIN_CONFIRM_S       5
+#define RAIN_STOP_S         60
+
+/* Temperature sensors (FR-16) */
+#define TEMP_READ_S          5
+#define MAX_FAILURES         3
+#define INDOOR_SENSOR_PATH  "/sys/bus/iio/devices/iio:device0/in_temp_input"
+#define OUTDOOR_SENSOR_PATH "/sys/bus/w1/devices/28-000000000000/temperature"
+
+/* Config file */
+#define CONFIG_PATH         "/etc/smartwindow.conf"
+
+#endif /* CONFIG_H */

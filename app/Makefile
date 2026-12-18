@@ -11,11 +11,11 @@ SENSOR    = /sys/bus/iio/devices/iio:device0/in_temp_input
 all: indoor_temp
 
 # For the VM (tests with the fake file)
-indoor_temp: indoor_temp.c
+indoor_temp: indoor_temp.c config.h
 	$(CC) $(CFLAGS) -o $@ $<
 
 # For the Pi
-indoor_temp_arm: indoor_temp.c
+indoor_temp_arm: indoor_temp.c config.h
 	$(CROSS_CC) $(CFLAGS) -o $@ $<
 
 # Build for the Pi (if needed) and copy it there
