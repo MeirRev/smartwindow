@@ -1,2 +1,3 @@
-indoor_temp
-indoor_temp_arm
+br/rootfs-overlay/etc/wpa_supplicant.conf
+br/wpa_supplicant.conf.old-build
+br/config.txt.bak

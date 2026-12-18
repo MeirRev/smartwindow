@@ -1,0 +1,16 @@
+# Smart Window kernel additions
+# All built-in (=y) so no module loading is needed at boot.
+
+# I2C bus: controller (RP1) + /dev/i2c-* for i2c-tools
+CONFIG_I2C_DESIGNWARE_CORE=y
+CONFIG_I2C_DESIGNWARE_PLATFORM=y
+CONFIG_I2C_CHARDEV=y
+
+# BME280 indoor temperature (IIO subsystem)
+CONFIG_IIO=y
+CONFIG_BMP280=y
+
+# DS18B20 outdoor temperature (1-Wire on GPIO4)
+CONFIG_W1=y
+CONFIG_W1_MASTER_GPIO=y
+CONFIG_W1_SLAVE_THERM=y
