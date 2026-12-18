@@ -27,4 +27,14 @@
 /* Config file */
 #define CONFIG_PATH         "/etc/smartwindow.conf"
 
+/* All runtime settings in one place */
+struct config {
+    int  temp_read_s;
+    int  max_failures;
+    char indoor_sensor[128];
+};
+
+/* Fill cfg with defaults, then override from the file at path (FR-18, FR-19) */
+void load_config(const char *path, struct config *cfg);
+
 #endif /* CONFIG_H */

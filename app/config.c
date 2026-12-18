@@ -1,0 +1,29 @@
+/* config.c - read /etc/smartwindow.conf (FR-18, FR-19) */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "config.h"
+
+void load_config(const char *path, struct config *cfg)
+{
+    /* 1. Defaults from config.h (FR-19) */
+    cfg->temp_read_s  = TEMP_READ_S;
+    cfg->max_failures = MAX_FAILURES;
+    strcpy(cfg->indoor_sensor, INDOOR_SENSOR_PATH);
+
+    /* 2. Open the file. No file? keep the defaults */
+    FILE *fp = fopen(path, "r");
+    if (fp == NULL)
+        return;
+
+    /* 3. Each "name = value" line overrides a default (FR-18) */
+    char line[256], key[64], value[128];
+    while (fgets(line, sizeof(line), fp) != NULL) {
+        if (sscanf(line, "%63s = %127s", key, value) != 2)
+            continue;
+        if (strcmp(key, "temp_read_s") == 0)   cfg->temp_read_s  = atoi(value);
+        if (strcmp(key, "max_failures") == 0)  cfg->max_failures = atoi(value);
+        if (strcmp(key, "indoor_sensor") == 0) strcpy(cfg->indoor_sensor, value);
+    }
+    fclose(fp);
+}

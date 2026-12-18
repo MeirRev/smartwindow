@@ -2,6 +2,7 @@
 CC        = gcc
 CROSS_CC  = $(HOME)/rpi-buildroot-smartwindow/host/bin/aarch64-linux-gcc
 CFLAGS    = -Wall -Wextra -g
+SRCS      = indoor_temp.c config.c
 
 PI        = root@10.49.68.67
 SENSOR    = /sys/bus/iio/devices/iio:device0/in_temp_input
@@ -11,12 +12,12 @@ SENSOR    = /sys/bus/iio/devices/iio:device0/in_temp_input
 all: indoor_temp
 
 # For the VM (tests with the fake file)
-indoor_temp: indoor_temp.c config.h
-	$(CC) $(CFLAGS) -o $@ $<
+indoor_temp: $(SRCS) config.h
+	$(CC) $(CFLAGS) -o $@ $(SRCS)
 
 # For the Pi
-indoor_temp_arm: indoor_temp.c config.h
-	$(CROSS_CC) $(CFLAGS) -o $@ $<
+indoor_temp_arm: $(SRCS) config.h
+	$(CROSS_CC) $(CFLAGS) -o $@ $(SRCS)
 
 # Build for the Pi (if needed) and copy it there
 deploy: indoor_temp_arm
@@ -24,7 +25,7 @@ deploy: indoor_temp_arm
 
 # Copy (if needed) and run on the Pi with the real sensor
 run: deploy
-	ssh -t $(PI) /root/indoor_temp_arm $(SENSOR)
+	ssh -t $(PI) /root/indoor_temp_arm
 
 clean:
 	rm -f indoor_temp indoor_temp_arm
