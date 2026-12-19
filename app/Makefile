@@ -4,7 +4,7 @@ CROSS_CC  = $(HOME)/rpi-buildroot-smartwindow/host/bin/aarch64-linux-gcc
 CFLAGS    = -Wall -Wextra -g
 SRCS      = indoor_temp.c config.c
 
-PI        = root@10.49.68.67
+PI       ?= root@10.117.246.67
 SENSOR    = /sys/bus/iio/devices/iio:device0/in_temp_input
 
 # ---- Targets ----
@@ -27,7 +27,11 @@ deploy: indoor_temp_arm
 run: deploy
 	ssh -t $(PI) /root/indoor_temp_arm
 
+# Run the VM tests (fake sensor)
+test: indoor_temp
+	sh tests/run_tests.sh
+
 clean:
 	rm -f indoor_temp indoor_temp_arm
 
-.PHONY: all deploy run clean
+.PHONY: all deploy run clean test
