@@ -27,11 +27,15 @@ deploy: indoor_temp_arm
 run: deploy
 	ssh -t $(PI) /root/indoor_temp_arm
 
-# Run the VM tests (fake sensor)
+# All component tests (VM, fake sensors)
 test: indoor_temp
-	sh tests/run_tests.sh
+	sh tests/run_all.sh
+
+# One component at a time
+test-indoor: indoor_temp
+	sh tests/test_indoor.sh
 
 clean:
 	rm -f indoor_temp indoor_temp_arm
 
-.PHONY: all deploy run clean test
+.PHONY: all deploy run clean test test-indoor
