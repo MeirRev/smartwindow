@@ -4,12 +4,13 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-/* Winter mode (FR-02, FR-03) */
-#define WINTER_OPEN_C       19.0
-#define WINTER_CLOSE_C      17.0
+/* Winter mode (FR-02, FR-03), degrees C */
+#define WINTER_OPEN_C       19.0   /* open when outdoor >= this  */
+#define WINTER_CLOSE_C      17.0   /* close when outdoor <= this */
 
-/* Summer mode (FR-04, FR-05) */
-#define SUMMER_DIFF_C        2.0
+/* Summer mode (FR-04, FR-05), degrees C */
+#define SUMMER_DIFF_C        2.0   /* open/close margin vs indoor */
+
 
 /* Window movement (FR-13): never less than 3 s */
 #define MOVE_TIME_S          3
@@ -29,9 +30,15 @@
 
 /* All runtime settings in one place */
 struct config {
+
     int  temp_read_s;
     int  max_failures;
     char indoor_sensor[128];
+    
+
+    double winter_open_c;
+    double winter_close_c;
+    double summer_diff_c;
 };
 
 /* Fill cfg with defaults, then override from the file at path (FR-18, FR-19) */

@@ -4,6 +4,6 @@
 
 for t in tests/test_*.sh; do
     echo "########## $t ##########"
-    sh "$t"
+    sh "$t" || exit 1
 done
 echo "########## All tests done ##########"

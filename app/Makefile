@@ -19,6 +19,10 @@ indoor_temp: $(SRCS) config.h
 indoor_temp_arm: $(SRCS) config.h
 	$(CROSS_CC) $(CFLAGS) -o $@ $(SRCS)
 
+# Controller logic test (VM only, no hardware)
+test_controller: tests/test_controller.c controller.c controller.h config.h
+	$(CC) $(CFLAGS) -I. -o $@ tests/test_controller.c controller.c
+
 # Build for the Pi (if needed) and copy it there
 deploy: indoor_temp_arm
 	scp -O $< $(PI):/root/
@@ -28,14 +32,17 @@ run: deploy
 	ssh -t $(PI) /root/indoor_temp_arm
 
 # All component tests (VM, fake sensors)
-test: indoor_temp
+test: indoor_temp test_controller
 	sh tests/run_all.sh
 
 # One component at a time
 test-indoor: indoor_temp
 	sh tests/test_indoor.sh
 
-clean:
-	rm -f indoor_temp indoor_temp_arm
+test-controller: test_controller
+	sh tests/test_controller.sh
 
-.PHONY: all deploy run clean test test-indoor
+clean:
+	rm -f indoor_temp indoor_temp_arm test_controller
+
+.PHONY: all deploy run clean test test-indoor test-controller

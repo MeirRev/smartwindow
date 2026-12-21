@@ -9,6 +9,11 @@ void load_config(const char *path, struct config *cfg)
     /* 1. Defaults from config.h (FR-19) */
     cfg->temp_read_s  = TEMP_READ_S;
     cfg->max_failures = MAX_FAILURES;
+
+    cfg->winter_open_c  = WINTER_OPEN_C;
+    cfg->winter_close_c = WINTER_CLOSE_C;
+    cfg->summer_diff_c  = SUMMER_DIFF_C;
+
     strcpy(cfg->indoor_sensor, INDOOR_SENSOR_PATH);
 
     /* 2. Open the file. No file? keep the defaults */
@@ -21,9 +26,12 @@ void load_config(const char *path, struct config *cfg)
     while (fgets(line, sizeof(line), fp) != NULL) {
         if (sscanf(line, "%63s = %127s", key, value) != 2)
             continue;
-        if (strcmp(key, "temp_read_s") == 0)   cfg->temp_read_s  = atoi(value);
-        if (strcmp(key, "max_failures") == 0)  cfg->max_failures = atoi(value);
-        if (strcmp(key, "indoor_sensor") == 0) strcpy(cfg->indoor_sensor, value);
+        if (strcmp(key, "temp_read_s") == 0)    cfg->temp_read_s    = atoi(value);
+        if (strcmp(key, "max_failures") == 0)   cfg->max_failures   = atoi(value);
+        if (strcmp(key, "indoor_sensor") == 0)  strcpy(cfg->indoor_sensor, value);
+        if (strcmp(key, "winter_open_c") == 0)  cfg->winter_open_c  = atof(value);
+        if (strcmp(key, "winter_close_c") == 0) cfg->winter_close_c = atof(value);
+        if (strcmp(key, "summer_diff_c") == 0)  cfg->summer_diff_c  = atof(value);
     }
     fclose(fp);
 }
