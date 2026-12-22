@@ -1,7 +1,7 @@
 #!/bin/sh
 # Indoor sensor (BME280) tests on the VM - no hardware needed.
 # Run from app/:  make test-indoor
-# Real sensor on the Pi:  make run
+# Real sensor on the Pi:  make run-indoor
 
 FAKE=/tmp/fake_iio/in_temp_input
 mkdir -p /tmp/fake_iio

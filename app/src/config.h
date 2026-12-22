@@ -23,7 +23,7 @@
 #define TEMP_READ_S          5
 #define MAX_FAILURES         3
 #define INDOOR_SENSOR_PATH  "/sys/bus/iio/devices/iio:device0/in_temp_input"
-#define OUTDOOR_SENSOR_PATH "/sys/bus/w1/devices/28-000000000000/temperature"
+#define OUTDOOR_SENSOR_PATH "/sys/bus/w1/devices/28-000000da1bd6/temperature"
 
 /* Config file */
 #define CONFIG_PATH         "/etc/smartwindow.conf"
@@ -34,6 +34,7 @@ struct config {
     int  temp_read_s;
     int  max_failures;
     char indoor_sensor[128];
+    char outdoor_sensor[128];
     
 
     double winter_open_c;

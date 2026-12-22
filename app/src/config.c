@@ -15,6 +15,8 @@ void load_config(const char *path, struct config *cfg)
     cfg->summer_diff_c  = SUMMER_DIFF_C;
 
     strcpy(cfg->indoor_sensor, INDOOR_SENSOR_PATH);
+    strcpy(cfg->outdoor_sensor, OUTDOOR_SENSOR_PATH); 
+
 
     /* 2. Open the file. No file? keep the defaults */
     FILE *fp = fopen(path, "r");
@@ -29,6 +31,7 @@ void load_config(const char *path, struct config *cfg)
         if (strcmp(key, "temp_read_s") == 0)    cfg->temp_read_s    = atoi(value);
         if (strcmp(key, "max_failures") == 0)   cfg->max_failures   = atoi(value);
         if (strcmp(key, "indoor_sensor") == 0)  strcpy(cfg->indoor_sensor, value);
+        if (strcmp(key, "outdoor_sensor") == 0)  strcpy(cfg->outdoor_sensor, value);
         if (strcmp(key, "winter_open_c") == 0)  cfg->winter_open_c  = atof(value);
         if (strcmp(key, "winter_close_c") == 0) cfg->winter_close_c = atof(value);
         if (strcmp(key, "summer_diff_c") == 0)  cfg->summer_diff_c  = atof(value);
