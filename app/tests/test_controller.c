@@ -18,14 +18,20 @@
 #include <stdio.h>
 #include "controller.h"
 
-/* ---------- Part 1: temperature rules only ---------- */
-
-/* One row: the question (mode, temperatures, window now) and the answer */
+/* ---------- Part 1: temperature rules only ----------
+ *
+ * Tests one function: window_by_temperature(). It is like a calculator:
+ * it gets temperatures and answers OPEN or CLOSED. It remembers nothing,
+ * so every row stands on its own and the order does not matter.
+ *
+ * Example: {"summer exactly in-2 -> open", SUMMER, 25, 23, CLOSED, OPEN}
+ *   Summer, 25 inside, 23 outside, window closed -> it should open. */
 struct temp_case {
-    const char *name;
-    enum mode mode;
-    double indoor, outdoor;
-    enum window current, expected;
+    const char *name;        /* printed next to PASS / FAIL             */
+    enum mode mode;          /* given: WINTER or SUMMER                 */
+    double indoor, outdoor;  /* given: temperatures, degrees C          */
+    enum window current;     /* given: where the window is now          */
+    enum window expected;    /* the right answer                        */
 };
 
 static const struct temp_case temp_cases[] = {
@@ -46,11 +52,19 @@ static const struct temp_case temp_cases[] = {
     {"summer middle stays closed",   SUMMER, 25,   26,    CLOSED,  CLOSED},
 };
 
-/* ---------- Part 2: the whole controller, event by event ---------- */
-
-/* One row: one event, and the state expected right after it */
+/* ---------- Part 2: the whole controller, event by event ----------
+ *
+ * Tests controller_handle_event(): buttons, rain, temperatures, failures.
+ * The controller remembers (mode, window, last temperatures, rain), so
+ * the rows are a story: each row continues from the row above it, and
+ * the order matters.
+ *
+ * Example: {"winter: 17 -> close", false, EV_OUTDOOR_TEMP, 17,
+ *           WINTER, CLOSED, true}
+ *   Continue the story; the outdoor sensor reports 17 -> expect Winter,
+ *   window closed, close-on-rain still on. */
 struct scenario_step {
-    const char *name;
+    const char *name;        /* printed next to PASS / FAIL             */
     bool new_scenario;       /* true: start again from controller_init  */
     enum event_type event;   /* what happened                           */
     double value;            /* degrees C, only for temperature events  */
@@ -65,16 +79,16 @@ struct scenario_step {
 static const struct scenario_step scenario_steps[] = {
     /* name                                 new    event          value  mode    window  rain-on */
     /* Manual (FR-10, FR-11, FR-14) */
-    {"start: manual, closed",               true,  EV_INDOOR_TEMP,    22, MANUAL, CLOSED, true},
+    {"start: indoor 22, no move",           true,  EV_INDOOR_TEMP,    22, MANUAL, CLOSED, true},
     {"manual ignores temperature",          false, EV_OUTDOOR_TEMP,   25, MANUAL, CLOSED, true},
     {"open/close opens",                    false, EV_BTN_OPEN_CLOSE,  0, MANUAL, OPEN,   true},
     {"manual: rain began -> close",         false, EV_RAIN_CONFIRMED,  0, MANUAL, CLOSED, true},
     {"manual: user opens during rain",      false, EV_BTN_OPEN_CLOSE,  0, MANUAL, OPEN,   true},
     {"manual: rain goes on, stays open",    false, EV_RAIN_CONFIRMED,  0, MANUAL, OPEN,   true},
     {"manual: rain stopped, no move",       false, EV_RAIN_STOPPED,    0, MANUAL, OPEN,   true},
-    {"manual: rain began, setting off",     false, EV_BTN_RAIN,        0, MANUAL, OPEN,   false},
-    {"  ...rain does not close",            false, EV_RAIN_CONFIRMED,  0, MANUAL, OPEN,   false},
-    {"open/close turns rain on (FR-12)",    false, EV_BTN_OPEN_CLOSE,  0, MANUAL, CLOSED, true},
+    {"manual: rain button, setting off",    false, EV_BTN_RAIN,        0, MANUAL, OPEN,   false},
+    {"manual: rain began, stays open",      false, EV_RAIN_CONFIRMED,  0, MANUAL, OPEN,   false},
+    {"open/close: setting on (FR-12)",      false, EV_BTN_OPEN_CLOSE,  0, MANUAL, CLOSED, true},
     /* Winter (FR-02, FR-03, FR-06, FR-12) */
     {"winter: outdoor 20 known",            true,  EV_OUTDOOR_TEMP,   20, MANUAL, CLOSED, true},
     {"winter button: 20 -> open",           false, EV_BTN_WINTER,      0, WINTER, OPEN,   true},
@@ -87,7 +101,7 @@ static const struct scenario_step scenario_steps[] = {
     {"winter: rain button on -> close",     false, EV_BTN_RAIN,        0, WINTER, CLOSED, true},
     {"winter: rain stopped -> open",        false, EV_RAIN_STOPPED,    0, WINTER, OPEN,   true},
     {"winter: rain button off",             false, EV_BTN_RAIN,        0, WINTER, OPEN,   false},
-    {"winter button turns rain on (FR-12)", false, EV_BTN_WINTER,      0, WINTER, OPEN,   true},
+    {"winter button: setting on (FR-12)",   false, EV_BTN_WINTER,      0, WINTER, OPEN,   true},
     /* Summer (FR-04, FR-05) */
     {"summer: indoor 22",                   true,  EV_INDOOR_TEMP,    22, MANUAL, CLOSED, true},
     {"summer: outdoor 25",                  false, EV_OUTDOOR_TEMP,   25, MANUAL, CLOSED, true},
@@ -96,7 +110,7 @@ static const struct scenario_step scenario_steps[] = {
     {"summer: 21 vs 22 stays open",         false, EV_OUTDOOR_TEMP,   21, SUMMER, OPEN,   true},
     {"summer: 24 vs 22 -> close",           false, EV_OUTDOOR_TEMP,   24, SUMMER, CLOSED, true},
     /* Sensor failure (FR-17) */
-    {"fail: summer, open",                  false, EV_OUTDOOR_TEMP,   19, SUMMER, OPEN,   true},
+    {"summer: 19 vs 22 -> open again",      false, EV_OUTDOOR_TEMP,   19, SUMMER, OPEN,   true},
     {"outdoor failed -> manual, stays open",false, EV_OUTDOOR_FAILED,  0, MANUAL, OPEN,   true},
     {"winter button ignored after failure", false, EV_BTN_WINTER,      0, MANUAL, OPEN,   true},
     {"open/close still works",              false, EV_BTN_OPEN_CLOSE,  0, MANUAL, CLOSED, true},
