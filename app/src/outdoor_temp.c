@@ -1,26 +1,41 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 #include "config.h"
 
 int read_temp(const char *sensor, double *temp)
 {
     FILE *fp = fopen(sensor, "r");
-    if (fp == NULL) { perror(sensor); return -1; }
-    char buffer[100];
-    char *line = fgets(buffer, sizeof(buffer), fp);
+    if (fp == NULL) { fprintf(stderr, "Sensor not found: check its ID and wires (%s)\n", sensor); return -1; }
+
+    /* w1_slave always has two lines, for example:
+     *   00 01 7f 80 7f ff 10 10 db : crc=db YES    <- the 9 bytes the sensor sent
+     *   00 01 7f 80 7f ff 10 10 db t=16000         <- the temperature, in 1/1000 C
+     * Each fgets() reads the next line, or returns NULL if there is none. */
+    char bytes_line[100] = "", temp_line[100] = "";
+    char *got_bytes = fgets(bytes_line, sizeof(bytes_line), fp);
+    char *got_temp  = fgets(temp_line, sizeof(temp_line), fp);
     fclose(fp);
-    if (line == NULL) { fprintf(stderr, "Cannot read from %s\n", sensor); return -1; }
-    char *end;
-    double milli = strtod(buffer, &end);
-    if (end == buffer) { fprintf(stderr, "Corrupted data in %s\n", sensor); return -1; }
+    if (got_bytes == NULL || got_temp == NULL) { fprintf(stderr, "No answer: check the data and GND wires\n"); return -1; }
+
+    /* Byte 5 is the sensor's settings, and is never 00 in a real answer
+     * (DS18B20 datasheet p.8). 00 means the sensor did not really answer, for
+     * example when its power wire is disconnected. Without this check an
+     * answer of all zeros looks like a real 0 C, because its CRC is also valid.
+     * Each byte takes 3 characters ("00 "), so byte 5 starts at 4 * 3 = 12. */
+    if (strncmp(bytes_line + 12, "00", 2) == 0) { fprintf(stderr, "Settings byte is 00: check the 3.3V wire\n"); return -1; }
+
+    /* Find "t=" and read the number after it */
+    double milli;
+    char *t_text = strstr(temp_line, "t=");
+    if (t_text == NULL || sscanf(t_text, "t=%lf", &milli) != 1) { fprintf(stderr, "No t= in %s: check the path in smartwindow.conf\n", sensor); return -1; }
+
     double t = milli / 1000.0;
-    if (t < -20.0 || t > 60.0) { fprintf(stderr, "Temperature out of range: %.2f C\n", t); return -1; }
+    if (t < -20.0 || t > 60.0) { fprintf(stderr, "Out of range (%.2f C): check the 3.3V wire\n", t); return -1; }
     *temp = t;
     return 0;
 }
-
-
 
 int main(int argc, char *argv[])
 {
