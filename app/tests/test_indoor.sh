@@ -3,18 +3,41 @@
 # Run from app/:  make test-indoor
 # Real sensor on the Pi:  make run-indoor
 
-FAKE=/tmp/fake_iio/in_temp_input
+FAKE=/tmp/fake_iio/in_temp_input    # the fake sensor file
+OUT=/tmp/fake_iio/output.txt        # what the program printed
+RESULT=0                            # 0 = all passed, 1 = something failed
 mkdir -p /tmp/fake_iio
 
-echo "=== Indoor 1: config file overrides defaults (FR-18) + failure count (FR-16) ==="
-echo "Expect: 'every 2 s', 21.50 C, then 1/3, 2/3, FAILED after 3"
+# Run the program with config file $1, save what it prints.
+# It should stop by itself (FAILED). If it does not, stop it after 20 s.
+run() {
+    timeout 20 ./build/indoor_temp "$1" > $OUT 2>&1
+}
+
+# PASS if the program printed the text $1
+check() {
+    if grep -q "$1" $OUT; then
+        echo "PASS: $1"
+    else
+        echo "FAIL: $1"
+        RESULT=1
+    fi
+}
+
+echo "=== Indoor 1: sensor breaks while running (FR-16, FR-18) ==="
 echo 21500 > $FAKE
-(sleep 5; echo abc > $FAKE) &      # break the sensor after 5 seconds
-./build/indoor_temp tests/test.conf
+(sleep 5; echo abc > $FAKE) &      # after 5 s: not a number
+run tests/test.conf
+check "every 2 s"
+check "Indoor: 21.50 C"
+check "Corrupted data"
+check "FAILED after 3"
+
+echo "=== Indoor 2: no config file, no sensor (FR-19) ==="
+run /tmp/no_such_file.conf
+check "every 5 s"
+check "No such file"
+check "FAILED after 3"
 
 echo
-echo "=== Indoor 2: no config file -> defaults from config.h (FR-19) ==="
-echo "Expect: 'every 5 s' and the iio path, then FAILED after 3 (no real sensor on VM)"
-./build/indoor_temp /tmp/no_such_file.conf
-
-echo
+exit $RESULT
