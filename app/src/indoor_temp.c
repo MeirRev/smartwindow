@@ -6,21 +6,25 @@
 int read_temp(const char *sensor, double *temp)
 {
     FILE *fp = fopen(sensor, "r");
-    if (fp == NULL) { perror(sensor); return -1; }
+    if (fp == NULL) { fprintf(stderr, "Sensor not found: check its wires and path (%s)\n", sensor); return -1; }
+
+    /* in_temp_input has one line with one number, the temperature in
+     * 1/1000 C, for example: 20660.000000000
+     * If the sensor does not answer, the read fails and fgets() returns NULL. */
     char buffer[100];
     char *line = fgets(buffer, sizeof(buffer), fp);
     fclose(fp);
-    if (line == NULL) { fprintf(stderr, "Cannot read from %s\n", sensor); return -1; }
+    if (line == NULL) { fprintf(stderr, "No answer: check the SDA and SCL wires\n"); return -1; }
+
     char *end;
     double milli = strtod(buffer, &end);
-    if (end == buffer) { fprintf(stderr, "Corrupted data in %s\n", sensor); return -1; }
+    if (end == buffer) { fprintf(stderr, "No number in %s: check the path in smartwindow.conf\n", sensor); return -1; }
+
     double t = milli / 1000.0;
-    if (t < -20.0 || t > 60.0) { fprintf(stderr, "Temperature out of range: %.2f C\n", t); return -1; }
+    if (t < -20.0 || t > 60.0) { fprintf(stderr, "Out of range (%.2f C): check the sensor and its wires\n", t); return -1; }
     *temp = t;
     return 0;
 }
-
-
 
 int main(int argc, char *argv[])
 {

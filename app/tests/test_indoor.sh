@@ -24,19 +24,31 @@ check() {
     fi
 }
 
-echo "=== Indoor 1: sensor breaks while running (FR-16, FR-18) ==="
+echo "=== Indoor 1: SDA or SCL wire disconnected (FR-16, FR-18) ==="
 echo 21500 > $FAKE
-(sleep 5; echo abc > $FAKE) &      # after 5 s: not a number
+(sleep 5; : > $FAKE) &             # after 5 s: nothing to read
 run tests/test.conf
 check "every 2 s"
 check "Indoor: 21.50 C"
-check "Corrupted data"
+check "No answer"
 check "FAILED after 3"
 
 echo "=== Indoor 2: no config file, no sensor (FR-19) ==="
 run /tmp/no_such_file.conf
 check "every 5 s"
-check "No such file"
+check "Sensor not found"
+check "FAILED after 3"
+
+echo "=== Indoor 3: the file has no number (FR-16) ==="
+echo abc > $FAKE
+run tests/test.conf
+check "No number"
+check "FAILED after 3"
+
+echo "=== Indoor 4: impossible temperature (FR-16) ==="
+echo 99000 > $FAKE
+run tests/test.conf
+check "Out of range (99.00 C)"
 check "FAILED after 3"
 
 echo
