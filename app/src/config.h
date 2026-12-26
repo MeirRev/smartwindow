@@ -23,7 +23,7 @@
 #define TEMP_READ_S          5
 #define MAX_FAILURES         3
 #define INDOOR_SENSOR_PATH  "/sys/bus/iio/devices/iio:device0/in_temp_input"
-#define OUTDOOR_SENSOR_PATH "/sys/bus/w1/devices/28-000000da1bd6/w1_slave"
+#define OUTDOOR_SENSOR_PATH "/sys/bus/w1/devices/28-000000d8764d/w1_slave"
 
 /* Config file */
 #define CONFIG_PATH         "/etc/smartwindow.conf"
@@ -35,6 +35,9 @@ struct config {
     int  max_failures;
     char indoor_sensor[128];
     char outdoor_sensor[128];
+
+    int  rain_confirm_s;    /* wet this long = rain (FR-07) */
+    int  rain_stop_s;       /* dry this long = rain stopped (FR-08) */
     
 
     double winter_open_c;

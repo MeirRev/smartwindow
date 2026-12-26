@@ -10,6 +10,9 @@ void load_config(const char *path, struct config *cfg)
     cfg->temp_read_s  = TEMP_READ_S;
     cfg->max_failures = MAX_FAILURES;
 
+    cfg->rain_confirm_s  = RAIN_CONFIRM_S;
+    cfg->rain_stop_s = RAIN_STOP_S;
+
     cfg->winter_open_c  = WINTER_OPEN_C;
     cfg->winter_close_c = WINTER_CLOSE_C;
     cfg->summer_diff_c  = SUMMER_DIFF_C;
@@ -30,6 +33,8 @@ void load_config(const char *path, struct config *cfg)
             continue;
         if (strcmp(key, "temp_read_s") == 0)    cfg->temp_read_s    = atoi(value);
         if (strcmp(key, "max_failures") == 0)   cfg->max_failures   = atoi(value);
+        if (strcmp(key, "rain_confirm_s") == 0) cfg->rain_confirm_s = atoi(value);
+        if (strcmp(key, "rain_stop_s") == 0)   cfg->rain_stop_s = atoi(value);
         if (strcmp(key, "indoor_sensor") == 0)  strcpy(cfg->indoor_sensor, value);
         if (strcmp(key, "outdoor_sensor") == 0)  strcpy(cfg->outdoor_sensor, value);
         if (strcmp(key, "winter_open_c") == 0)  cfg->winter_open_c  = atof(value);
