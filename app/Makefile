@@ -5,7 +5,7 @@ CFLAGS    = -Wall -Wextra -g -Isrc
 SW_SRCS   = src/main.c src/queue.c src/controller.c src/indoor_temp.c src/outdoor_temp.c src/rain.c src/config.c
 BUILD     = build
 
-PI       ?= root@192.168.7.15
+PI       ?= root@10.211.164.67
 
 # Code is in src/, everything that is built goes to build/
 # First target = default: "make" builds for the VM
