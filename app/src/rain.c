@@ -127,8 +127,8 @@ int main(int argc, char *argv[])
         /* 7. Sleep until the pin or the timer wakes us (-1 = no time limit) */
         if (poll(bells, 2, -1) < 0) { perror("poll"); return 1; }
 
-        /* Start the timer: it ends once, after this many seconds.
-        * If it is already running, the count starts again from zero.*/
+        /* 8. Who woke us? poll() marked it in revents.
+         *    We must read the event, or poll() will wake us again at once */
         
         if (bells[0].revents) {                 /* the pin changed */
             struct gpiod_line_event ev;
