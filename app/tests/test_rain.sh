@@ -1,7 +1,7 @@
 #!/bin/sh
 # Rain sensor tests on the VM - no hardware needed.
 # Run from app/:  make test-rain
-# Real sensor on the Pi:  make run-rain
+# Real sensor on the Pi:  make run-smartwindow
 # Times in tests/test.conf: rain after 2 s, stopped after 4 s
 
 PIN=/tmp/fake_rain/pin              # the fake pin (a pipe)
@@ -18,7 +18,7 @@ dry() { printf 1 >&3; }             #                       dry = 1
 # Start the program with config file $1. It never stops by itself.
 # stdbuf -oL: write every line to the file at once.
 start() {
-    stdbuf -oL ./build/rain "$1" > $OUT 2>&1 &
+    stdbuf -oL ./build/smartwindow manual "$1" > $OUT 2>&1 &
     PID=$!
     sleep 0.5
 }
@@ -90,7 +90,7 @@ stop
 
 echo "=== Rain 8: no GPIO chip ==="
 rm -f $PIN
-timeout 5 ./build/rain tests/test.conf > $OUT 2>&1
+timeout 5 stdbuf -oL ./build/smartwindow manual tests/test.conf > $OUT 2>&1
 check "Cannot open gpiochip0"
 
 echo

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Indoor sensor (BME280) tests on the VM - no hardware needed.
 # Run from app/:  make test-indoor
-# Real sensor on the Pi:  make run-indoor
+# Real sensor on the Pi:  make run-smartwindow
 
 FAKE=/tmp/fake_iio/in_temp_input    # the fake sensor file
 OUT=/tmp/fake_iio/output.txt        # what the program printed
@@ -9,9 +9,10 @@ RESULT=0                            # 0 = all passed, 1 = something failed
 mkdir -p /tmp/fake_iio
 
 # Run the program with config file $1, save what it prints.
-# It should stop by itself (FAILED). If it does not, stop it after 20 s.
+# The program never stops by itself: stop it after 13 s, enough for
+# 3 bad readings.
 run() {
-    timeout 20 ./build/indoor_temp "$1" > $OUT 2>&1
+    timeout 13 stdbuf -oL ./build/smartwindow manual "$1" > $OUT 2>&1
 }
 
 # PASS if the program printed the text $1
@@ -31,25 +32,25 @@ run tests/test.conf
 check "every 2 s"
 check "Indoor: 21.50 C"
 check "No answer"
-check "FAILED after 3"
+check "Indoor sensor FAILED after 3"
 
 echo "=== Indoor 2: no config file, no sensor (FR-19) ==="
 run /tmp/no_such_file.conf
 check "every 5 s"
-check "Sensor not found"
-check "FAILED after 3"
+check "Sensor not found: check its wires"
+check "Indoor sensor FAILED after 3"
 
 echo "=== Indoor 3: the file has no number (FR-16) ==="
 echo abc > $FAKE
 run tests/test.conf
 check "No number"
-check "FAILED after 3"
+check "Indoor sensor FAILED after 3"
 
 echo "=== Indoor 4: impossible temperature (FR-16) ==="
 echo 99000 > $FAKE
 run tests/test.conf
 check "Out of range (99.00 C)"
-check "FAILED after 3"
+check "Indoor sensor FAILED after 3"
 
 echo
 exit $RESULT

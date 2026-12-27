@@ -1,7 +1,7 @@
 #!/bin/sh
 # Outdoor sensor (DS18B20) tests on the VM - no hardware needed.
 # Run from app/:  make test-outdoor
-# Real sensor on the Pi:  make run-outdoor
+# Real sensor on the Pi:  make run-smartwindow
 
 FAKE=/tmp/fake_w1/w1_slave      # the fake sensor file
 OUT=/tmp/fake_w1/output.txt     # what the program printed
@@ -14,9 +14,10 @@ fake() {
 }
 
 # Run the program with config file $1, save what it prints.
-# It should stop by itself (FAILED). If it does not, stop it after 20 s.
+# The program never stops by itself: stop it after 13 s, enough for
+# 3 bad readings.
 run() {
-    timeout 20 ./build/outdoor_temp "$1" > $OUT 2>&1
+    timeout 13 stdbuf -oL ./build/smartwindow manual "$1" > $OUT 2>&1
 }
 
 # PASS if the program printed the text $1
@@ -36,13 +37,13 @@ run tests/test.conf
 check "every 2 s"
 check "Outdoor: 16.00 C"
 check "No answer"
-check "FAILED after 3"
+check "Outdoor sensor FAILED after 3"
 
 echo "=== Outdoor 2: no config file, no sensor (FR-19) ==="
 run /tmp/no_such_file.conf
 check "every 5 s"
-check "Sensor not found"
-check "FAILED after 3"
+check "Sensor not found: check its ID"
+check "Outdoor sensor FAILED after 3"
 
 echo "=== Outdoor 3: a real 0 C is accepted, all zeros (no power) is not ==="
 fake "00 00 7f 80 7f ff 10 10 e6" 0
@@ -50,13 +51,13 @@ fake "00 00 7f 80 7f ff 10 10 e6" 0
 run tests/test.conf
 check "Outdoor: 0.00 C"
 check "Settings byte is 00"
-check "FAILED after 3"
+check "Outdoor sensor FAILED after 3"
 
 echo "=== Outdoor 4: 85 C is the power-on value, not a reading (datasheet p.5) ==="
 fake "50 05 7f 80 7f ff 0c 10 93" 85000
 run tests/test.conf
 check "Out of range (85.00 C)"
-check "FAILED after 3"
+check "Outdoor sensor FAILED after 3"
 
 echo
 exit $RESULT

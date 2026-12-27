@@ -2,9 +2,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-#include "config.h"
+#include "queue.h"
 
-int read_temp(const char *sensor, double *temp)
+static int read_temp(const char *sensor, double *temp)
 {
     FILE *fp = fopen(sensor, "r");
     if (fp == NULL) { fprintf(stderr, "Sensor not found: check its ID and wires (%s)\n", sensor); return -1; }
@@ -37,40 +37,33 @@ int read_temp(const char *sensor, double *temp)
     return 0;
 }
 
-int main(int argc, char *argv[])
+void *outdoor_thread(void *arg)
 {
-    const char *config_path = CONFIG_PATH;
-    if (argc == 2)
-        config_path = argv[1];
-    else if (argc > 2) {
-        fprintf(stderr, "Usage: %s [config_file]\n", argv[0]);
-        return 1;
-    }
-
-    struct config cfg;
-    load_config(config_path, &cfg);
+    const struct config *cfg = arg;
     printf("Sensor: %s | every %d s | fail after %d\n",
-           cfg.outdoor_sensor, cfg.temp_read_s, cfg.max_failures);
+       cfg->outdoor_sensor, cfg->temp_read_s, cfg->max_failures);
 
     double last_valid = 0.0; int has_valid = 0; int failures = 0;
     while (1) {
         double t;
-        if (read_temp(cfg.outdoor_sensor, &t) == 0) {
+        if (read_temp(cfg->outdoor_sensor, &t) == 0) {
             failures = 0; has_valid = 1; last_valid = t;
             printf("Outdoor: %.2f C\n", last_valid);
+            queue_push((struct event){ EV_OUTDOOR_TEMP, t });
         } else {
             failures++;
-            if (failures >= cfg.max_failures) {
+            if (failures >= cfg->max_failures) {
                 fprintf(stderr, "Outdoor sensor FAILED after %d consecutive errors\n", failures);
-                return 1;
+                queue_push((struct event){ .type = EV_OUTDOOR_FAILED });
+                return NULL;    /* only this thread ends */
             }
             if (has_valid)
                 printf("Outdoor: %.2f C (read failed %d/%d, using last valid value)\n",
-                       last_valid, failures, cfg.max_failures);
+                       last_valid, failures, cfg->max_failures);
             else
                 printf("Outdoor: no valid reading yet (read failed %d/%d)\n",
-                       failures, cfg.max_failures);
+                       failures, cfg->max_failures);
         }
-        sleep(cfg.temp_read_s);
+        sleep(cfg->temp_read_s);
     }
 }
