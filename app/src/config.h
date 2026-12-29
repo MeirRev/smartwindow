@@ -18,6 +18,8 @@
 #define SERVO_PWM_PATH      "/sys/class/pwm/pwmchip0"
 #define SERVO_CLOSED_NS     1000000
 #define SERVO_OPEN_NS       2000000
+#define SERVO_MIN_NS         500000   /* servo limits, from the datasheet */
+#define SERVO_MAX_NS        2500000
 
 /* Rain (FR-07, FR-08) */
 #define RAIN_CONFIRM_S       5
@@ -49,6 +51,8 @@ struct config {
     char servo_pwm[128];
     int  servo_closed_ns;   /* pulse length when closed (0 deg) */
     int  servo_open_ns;     /* pulse length when open (90 deg) */
+    int  servo_min_ns;      /* never send a pulse shorter than this */
+    int  servo_max_ns;      /* never send a pulse longer than this */
 
     double winter_open_c;
     double winter_close_c;

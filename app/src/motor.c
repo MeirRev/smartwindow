@@ -8,6 +8,7 @@
 #define OPEN_ANGLE  90
 #define PERIOD_NS   20000000    /* one pulse every 20 ms */
 
+
 /* Shared by the controller and the motor thread. The lock protects target */
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t  new_target = PTHREAD_COND_INITIALIZER;
@@ -44,8 +45,15 @@ static int set_angle(const struct config *cfg, int angle)
 static int motor_init(const struct config *cfg)
 {
     char path[160];
-    range = cfg->servo_open_ns - cfg->servo_closed_ns;
-
+    
+    int closed = cfg->servo_closed_ns, open = cfg->servo_open_ns;
+    int min  = cfg->servo_min_ns, max  = cfg->servo_max_ns;
+    range = open - closed;
+    /* A wrong number in the config file could push the servo past its end */
+    if (closed < min || closed > max || open < min || open > max) {
+        fprintf(stderr, "Servo pulse out of range: check smartwindow.conf\n");
+        return -1;
+    }
     /* 1. Ask for channel 2, unless it is still open from the last run */
     snprintf(path, sizeof(path), "%s/pwm2", cfg->servo_pwm);
     if (access(path, F_OK) != 0) {

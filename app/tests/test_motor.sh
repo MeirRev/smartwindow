@@ -69,9 +69,19 @@ check "closed"            "$(pulse)" 1000000 1000000
 check "it did move"       "$(grep -c 'at 0 degrees' $OUT)" 1 1
 stop
 
+# Test:   servo_open_ns = 5700 in the config file, below the servo limit
+# Expect: clear error, and no pulse is sent to the servo
+echo "=== Motor 4: wrong pulse in the config file ==="
+rm -rf $PWM/pwm2; mkdir $PWM/pwm2
+sed 's|^servo_open_ns.*|servo_open_ns = 5700|' tests/test.conf > $PWM/wrong.conf
+start winter $PWM/wrong.conf; sleep 1
+check "clear error"   "$(grep -c 'Servo pulse out of range' $OUT)" 1 1
+check "no pulse sent" "$(ls $PWM/pwm2 | wc -l)" 0 0
+stop
+
 # Test:   no PWM folder
 # Expect: clear error, and the controller keeps working
-echo "=== Motor 4: no PWM ==="
+echo "=== Motor 5: no PWM ==="
 rm -rf $PWM/pwm2
 sed 's|^servo_pwm.*|servo_pwm = /tmp/no_such_pwm|' tests/test.conf > $PWM/none.conf
 start winter $PWM/none.conf; sleep 1

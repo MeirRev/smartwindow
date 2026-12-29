@@ -17,6 +17,8 @@ void load_config(const char *path, struct config *cfg)
     strcpy(cfg->servo_pwm, SERVO_PWM_PATH);
     cfg->servo_closed_ns = SERVO_CLOSED_NS;
     cfg->servo_open_ns   = SERVO_OPEN_NS;
+    cfg->servo_min_ns    = SERVO_MIN_NS;
+    cfg->servo_max_ns    = SERVO_MAX_NS;
 
     cfg->winter_open_c  = WINTER_OPEN_C;
     cfg->winter_close_c = WINTER_CLOSE_C;
@@ -44,6 +46,8 @@ void load_config(const char *path, struct config *cfg)
         if (strcmp(key, "servo_pwm") == 0)       strcpy(cfg->servo_pwm, value);
         if (strcmp(key, "servo_closed_ns") == 0) cfg->servo_closed_ns = atoi(value);
         if (strcmp(key, "servo_open_ns") == 0)   cfg->servo_open_ns   = atoi(value);
+        if (strcmp(key, "servo_min_ns") == 0)    cfg->servo_min_ns    = atoi(value);
+        if (strcmp(key, "servo_max_ns") == 0)    cfg->servo_max_ns    = atoi(value);
         if (strcmp(key, "indoor_sensor") == 0)  strcpy(cfg->indoor_sensor, value);
         if (strcmp(key, "outdoor_sensor") == 0)  strcpy(cfg->outdoor_sensor, value);
         if (strcmp(key, "winter_open_c") == 0)  cfg->winter_open_c  = atof(value);
