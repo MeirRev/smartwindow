@@ -38,9 +38,10 @@ $(BUILD)/smartwindow_arm: $(SW_SRCS) src/queue.h src/controller.h src/config.h
 # Copy and run on the Pi with the real sensors
 # Another mode:  make run-smartwindow MODE=summer
 MODE ?= winter
+CONF = ../br/rootfs-overlay/etc/smartwindow.conf
 run-smartwindow: $(BUILD)/smartwindow_arm
-	scp -O $< $(PI):/root/
-	ssh -t $(PI) /root/smartwindow_arm $(MODE)
+	scp -O $< $(CONF) $(PI):/root/
+	ssh -t $(PI) "mv /root/smartwindow.conf /etc/ && /root/smartwindow_arm $(MODE)"
 
 # ---- Tests (on the VM) ----
 # All components
