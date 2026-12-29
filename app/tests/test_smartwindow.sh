@@ -8,8 +8,9 @@ INDOOR=/tmp/fake_iio/in_temp_input       # the fake indoor sensor
 OUTDOOR=/tmp/fake_w1/w1_slave            # the fake outdoor sensor
 PIN=/tmp/fake_rain/pin                   # the fake rain pin (a pipe)
 OUT=/tmp/fake_rain/output.txt            # what the program printed
+PWM=/tmp/fake_pwm/pwm2                   # the fake motor (a folder)
 RESULT=0                                 # 0 = all passed, 1 = something failed
-mkdir -p /tmp/fake_iio /tmp/fake_w1 /tmp/fake_rain
+mkdir -p /tmp/fake_iio /tmp/fake_w1 /tmp/fake_rain $PWM
 rm -f $PIN
 mkfifo $PIN
 exec 3<> $PIN                            # keep the pipe open during the tests
@@ -39,6 +40,16 @@ check() {
         echo "PASS: $1"
     else
         echo "FAIL: $1 (not found: $2)"
+        RESULT=1
+    fi
+}
+
+# check_motor "what we test" pulse: did the motor get this pulse?
+check_motor() {
+    if [ "$(cat $PWM/duty_cycle)" = "$2" ]; then
+        echo "PASS: $1"
+    else
+        echo "FAIL: $1 (pulse $(cat $PWM/duty_cycle), not $2)"
         RESULT=1
     fi
 }
@@ -113,6 +124,15 @@ echo "=== 8: no rain GPIO: the other sensors keep working ==="
 rm -f $PIN; start winter
 check "clear error"          "Cannot open gpiochip0"
 check "temperature still opens" "EV_OUTDOOR_TEMP 20.00.*-> OPEN"
+stop
+
+# Test:   winter, 20 C outside, then 15 C. Give the window time to move
+# Expect: the motor really opens it, then really closes it
+echo "=== 9: the motor follows the controller ==="
+indoor 22000; outdoor 20000; start winter; sleep 3
+check_motor "warm: the window is open"   2000000
+outdoor 15000; sleep 5.5                 # next reading (2 s) + movement (3 s)
+check_motor "cold: the window is closed" 1000000
 stop
 
 echo

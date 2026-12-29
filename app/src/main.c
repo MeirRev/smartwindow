@@ -1,5 +1,5 @@
-/* main.c - Smart Window: starts the sensor threads and runs the controller
- * (slide 24 of the PDR).
+/* main.c - Smart Window: starts the threads and runs the controller
+ * (slide 26 of the PDR).
  * Usage: smartwindow [manual|winter|summer] [config_file] */
 #include <stdio.h>
 #include <string.h>
@@ -10,6 +10,10 @@
 void *indoor_thread(void *arg);
 void *outdoor_thread(void *arg);
 void *rain_thread(void *arg);
+
+/* The motor, from motor.c */
+void *motor_thread(void *arg);
+void motor_set_target(int angle);
 
 /* For printing. Same order as enum event_type in controller.h */
 static const char *event_name[] = {
@@ -37,12 +41,13 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    /* 3. Start the sensors */
-    pthread_t indoor, outdoor, rain;
+    /* 3. Start the sensors and the motor */
+    pthread_t indoor, outdoor, rain, motor;
     if (pthread_create(&indoor,  NULL, indoor_thread,  &cfg) != 0 ||
         pthread_create(&outdoor, NULL, outdoor_thread, &cfg) != 0 ||
-        pthread_create(&rain,    NULL, rain_thread,    &cfg) != 0) {
-        fprintf(stderr, "Cannot start the sensor threads\n");
+        pthread_create(&rain,    NULL, rain_thread,    &cfg) != 0 ||
+        pthread_create(&motor,   NULL, motor_thread,   &cfg) != 0) {
+        fprintf(stderr, "Cannot start the threads\n");
         return 1;
     }
 
@@ -52,9 +57,13 @@ int main(int argc, char *argv[])
     while (1) {
         struct event ev = queue_pop();      /* sleeps while the queue is empty */
         const char *reason = controller_handle_event(&ctrl, &ev, &cfg);
+        motor_set_target(ctrl.window == OPEN ? 90 : 0);
+
+        flockfile(stdout);      /* keep the line whole: other threads print too */
         printf("%s", event_name[ev.type]);
         if (ev.type == EV_INDOOR_TEMP || ev.type == EV_OUTDOOR_TEMP)
             printf(" %.2f C", ev.value);    /* only these have a value */
         printf(" -> %s (%s)\n", ctrl.window == OPEN ? "OPEN" : "CLOSED", reason);
+        funlockfile(stdout);
     }
 }

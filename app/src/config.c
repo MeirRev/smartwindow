@@ -13,6 +13,11 @@ void load_config(const char *path, struct config *cfg)
     cfg->rain_confirm_s  = RAIN_CONFIRM_S;
     cfg->rain_stop_s = RAIN_STOP_S;
 
+    cfg->move_time_s = MOVE_TIME_S;
+    strcpy(cfg->servo_pwm, SERVO_PWM_PATH);
+    cfg->servo_closed_ns = SERVO_CLOSED_NS;
+    cfg->servo_open_ns   = SERVO_OPEN_NS;
+
     cfg->winter_open_c  = WINTER_OPEN_C;
     cfg->winter_close_c = WINTER_CLOSE_C;
     cfg->summer_diff_c  = SUMMER_DIFF_C;
@@ -35,11 +40,18 @@ void load_config(const char *path, struct config *cfg)
         if (strcmp(key, "max_failures") == 0)   cfg->max_failures   = atoi(value);
         if (strcmp(key, "rain_confirm_s") == 0) cfg->rain_confirm_s = atoi(value);
         if (strcmp(key, "rain_stop_s") == 0)   cfg->rain_stop_s = atoi(value);
+        if (strcmp(key, "move_time_s") == 0)    cfg->move_time_s = atoi(value);
+        if (strcmp(key, "servo_pwm") == 0)       strcpy(cfg->servo_pwm, value);
+        if (strcmp(key, "servo_closed_ns") == 0) cfg->servo_closed_ns = atoi(value);
+        if (strcmp(key, "servo_open_ns") == 0)   cfg->servo_open_ns   = atoi(value);
         if (strcmp(key, "indoor_sensor") == 0)  strcpy(cfg->indoor_sensor, value);
         if (strcmp(key, "outdoor_sensor") == 0)  strcpy(cfg->outdoor_sensor, value);
         if (strcmp(key, "winter_open_c") == 0)  cfg->winter_open_c  = atof(value);
         if (strcmp(key, "winter_close_c") == 0) cfg->winter_close_c = atof(value);
         if (strcmp(key, "summer_diff_c") == 0)  cfg->summer_diff_c  = atof(value);
     }
+    /* 4. The window never moves faster than 3 s (FR-13) */
+    if (cfg->move_time_s < MOVE_TIME_S)
+        cfg->move_time_s = MOVE_TIME_S;
     fclose(fp);
 }

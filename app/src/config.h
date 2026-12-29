@@ -14,6 +14,10 @@
 
 /* Window movement (FR-13): never less than 3 s */
 #define MOVE_TIME_S          3
+/* Servo: pulse length in ns. To be measured on the window */
+#define SERVO_PWM_PATH      "/sys/class/pwm/pwmchip0"
+#define SERVO_CLOSED_NS     1000000
+#define SERVO_OPEN_NS       2000000
 
 /* Rain (FR-07, FR-08) */
 #define RAIN_CONFIRM_S       5
@@ -38,7 +42,13 @@ struct config {
 
     int  rain_confirm_s;    /* wet this long = rain (FR-07) */
     int  rain_stop_s;       /* dry this long = rain stopped (FR-08) */
-    
+
+    int  move_time_s;
+     /* Folder that controls the motor: /sys/class/pwm/pwmchip0 on the board.
+     * On the VM there is no motor, so the tests put another folder here. */
+    char servo_pwm[128];
+    int  servo_closed_ns;   /* pulse length when closed (0 deg) */
+    int  servo_open_ns;     /* pulse length when open (90 deg) */
 
     double winter_open_c;
     double winter_close_c;

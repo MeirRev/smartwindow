@@ -1,6 +1,6 @@
 /* controller.h - the controller: gets events, decides (FR-01..FR-17).
  * Pure logic: no sensors, no motor, no LEDs, no printing.
- * Matches the state machine on slide 25 of the PDR. */
+ * Matches the state machine on slide 28 of the PDR. */
 #ifndef CONTROLLER_H
 #define CONTROLLER_H
 

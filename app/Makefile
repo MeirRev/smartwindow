@@ -2,7 +2,7 @@
 CC        = gcc
 CROSS_CC  = $(HOME)/rpi-buildroot-smartwindow/host/bin/aarch64-linux-gcc
 CFLAGS    = -Wall -Wextra -g -Isrc
-SW_SRCS   = src/main.c src/queue.c src/controller.c src/indoor_temp.c src/outdoor_temp.c src/rain.c src/config.c
+SW_SRCS   = src/main.c src/queue.c src/controller.c src/indoor_temp.c src/outdoor_temp.c src/rain.c src/config.c src/motor.c
 BUILD     = build
 
 PI       ?= root@10.211.164.67
@@ -57,11 +57,24 @@ test-outdoor: $(BUILD)/smartwindow
 test-rain: $(BUILD)/smartwindow
 	sh tests/test_rain.sh
 
+# ---- One button: a small check on the Pi ----
+$(BUILD)/button_test_arm: tests/button_test.c
+	@mkdir -p $(BUILD)
+	$(CROSS_CC) $(CFLAGS) -o $@ $< -lgpiod
+
+run-button: $(BUILD)/button_test_arm
+	scp -O $< $(PI):/root/
+	ssh -t $(PI) /root/button_test_arm
+
 test-controller: $(BUILD)/test_controller
 	sh tests/test_controller.sh
 
 test-queue: $(BUILD)/test_queue
 	sh tests/test_queue.sh
+
+# ---- Motor (a fake PWM folder, no hardware) ----
+test-motor: $(BUILD)/smartwindow
+	sh tests/test_motor.sh
 
 test-smartwindow: $(BUILD)/smartwindow
 	sh tests/test_smartwindow.sh
@@ -79,4 +92,4 @@ console:
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all smartwindow run-smartwindow test test-indoor test-outdoor test-rain test-controller test-queue test-smartwindow ssh console clean
+.PHONY: all smartwindow run-smartwindow run-button test test-indoor test-outdoor test-rain test-controller test-queue test-motor test-smartwindow ssh console clean

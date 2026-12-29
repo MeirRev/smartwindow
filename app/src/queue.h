@@ -1,4 +1,4 @@
-/* queue.h - the event queue (FIFO), slide 24 of the PDR.
+/* queue.h - the event queue (FIFO), slide 26 of the PDR.
  * The sensor threads push events, the controller pops them. */
 #ifndef QUEUE_H
 #define QUEUE_H
