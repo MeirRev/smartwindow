@@ -18,6 +18,10 @@ void motor_set_target(int angle);
 /* The four buttons, from buttons.c */
 void *buttons_thread(void *arg);
 
+/* The LEDs, from leds.c */                             
+void leds_init(void);                                  
+void leds_update(const struct ctrl_state *s); 
+
 /* For printing. Same order as enum event_type in controller.h */
 static const char *event_name[] = {
     "EV_INDOOR_TEMP", "EV_OUTDOOR_TEMP", "EV_INDOOR_FAILED",
@@ -58,10 +62,13 @@ int main(int argc, char *argv[])
     /* 4. The controller: one event at a time, forever */
     struct ctrl_state ctrl;
     controller_init(&ctrl);
+    leds_init();         /* prepare the LED pins, all off */
+    leds_update(&ctrl);  /* turn on the LEDs of the starting state */
     while (1) {
         struct event ev = queue_pop();      /* sleeps while the queue is empty */
         const char *reason = controller_handle_event(&ctrl, &ev, &cfg);
         motor_set_target(ctrl.window == OPEN ? 90 : 0);
+        leds_update(&ctrl);     /* the state may have changed: show it */
 
         flockfile(stdout);      /* keep the line whole: other threads print too */
         printf("%s", event_name[ev.type]);

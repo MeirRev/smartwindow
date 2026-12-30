@@ -2,6 +2,7 @@
  * The VM has no GPIO pins, so every line is a pipe:
  *   rain, line 17:  /tmp/fake_rain/pin
  *   a button:       /tmp/fake_buttons/5  (the line number)
+ * An LED is a regular file with 0 or 1:  /tmp/fake_leds/23
  * The test writes 0 or 1 into it, and this wakes poll(), like a real
  * change on the pin. rain.c and buttons.c do not change. */
 #ifndef FAKE_GPIOD_H
@@ -44,6 +45,10 @@ static inline struct gpiod_line *gpiod_chip_get_line(struct gpiod_chip *chip, un
     struct gpiod_line *line = &fake_lines[number];
     if (number == 17) {                 /* rain */
         line->fd = chip->fd;
+    } else if (number == 16 || number >= 23) {      /* an LED */
+        char path[40];
+        snprintf(path, sizeof(path), "/tmp/fake_leds/%u", number);
+        line->fd = open(path, O_WRONLY | O_CREAT, 0644);
     } else {                            /* a button */
         char path[40];
         snprintf(path, sizeof(path), "/tmp/fake_buttons/%u", number);
@@ -66,6 +71,18 @@ static inline int gpiod_line_event_read(struct gpiod_line *line, struct gpiod_li
 {
     (void)ev;
     return fake_read(line);
+}
+
+/* Output: write 0 or 1 at the start of the LED's file */
+static inline int gpiod_line_set_value(struct gpiod_line *line, int value)
+{
+    return pwrite(line->fd, value ? "1" : "0", 1, 0) == 1 ? 0 : -1;
+}
+
+static inline int gpiod_line_request_output(struct gpiod_line *line, const char *name, int value)
+{
+    (void)name;
+    return gpiod_line_set_value(line, value);
 }
 
 #endif /* FAKE_GPIOD_H */

@@ -9,8 +9,9 @@ OUTDOOR=/tmp/fake_w1/w1_slave            # the fake outdoor sensor
 PIN=/tmp/fake_rain/pin                   # the fake rain pin (a pipe)
 OUT=/tmp/fake_rain/output.txt            # what the program printed
 PWM=/tmp/fake_pwm/pwm2                   # the fake motor (a folder)
+LEDS=/tmp/fake_leds                      # the fake LEDs (one file for each)
 RESULT=0                                 # 0 = all passed, 1 = something failed
-mkdir -p /tmp/fake_iio /tmp/fake_w1 /tmp/fake_rain $PWM
+mkdir -p /tmp/fake_iio /tmp/fake_w1 /tmp/fake_rain $LEDS $PWM
 rm -f $PIN
 mkfifo $PIN
 exec 3<> $PIN                            # keep the pipe open during the tests
@@ -50,6 +51,17 @@ check_motor() {
         echo "PASS: $1"
     else
         echo "FAIL: $1 (pulse $(cat $PWM/duty_cycle), not $2)"
+        RESULT=1
+    fi
+}
+
+# check_leds "what we test" "Open/Close Rain Summer Winter red": 1 = on
+check_leds() {
+    NOW=$(cd $LEDS && echo $(cat 23) $(cat 24) $(cat 25) $(cat 26) $(cat 16))
+    if [ "$NOW" = "$2" ]; then
+        echo "PASS: $1"
+    else
+        echo "FAIL: $1 (LEDs $NOW, not $2)"
         RESULT=1
     fi
 }
@@ -94,28 +106,32 @@ check "rain stopped and cooler outside: opens" "EV_RAIN_STOPPED.*-> OPEN (temper
 stop
 
 # Test:   window open, indoor sensor stops answering, then 15 C outside
-# Expect: manual, window stays open, outdoor sensor still works
+# Expect: manual, window stays open, outdoor sensor still works, red LED on
 echo "=== 5: indoor sensor fails: manual (FR-16, FR-17) ==="
 indoor 22000; outdoor 20000; dry; start winter
+check_leds "LEDs: Winter and Rain" "0 1 0 1 0"
 : > $INDOOR; sleep 6.5                   # empty file = no answer. 3 readings * 2 s
 check "3 bad readings: failed"        "Indoor sensor FAILED after 3"
 check "goes to manual, window stays"  "EV_INDOOR_FAILED.*-> OPEN (sensor failed: manual"
+check_leds "LEDs: Open/Close, Rain and red" "1 1 0 0 1"
 outdoor 15000; sleep 2.5
 check "outdoor thread still works, cold does not close" "EV_OUTDOOR_TEMP 15.00.*-> OPEN (manual"
 stop
 
 # Test:   summer, 25 C inside, 20 C outside
-# Expect: opens
+# Expect: opens, Summer LED on
 echo "=== 6: summer, cooler outside (FR-04) ==="
 indoor 25000; outdoor 20000; dry; start summer
 check "5 C cooler outside opens" "-> OPEN"
+check_leds "LEDs: Summer and Rain" "0 1 1 0 0"
 stop
 
 # Test:   manual, 20 C outside
-# Expect: stays closed
+# Expect: stays closed, Open/Close LED on
 echo "=== 7: manual: temperature does not move the window (FR-14) ==="
 indoor 22000; outdoor 20000; dry; start manual
 check "20 C outside stays closed" "EV_OUTDOOR_TEMP 20.00.*-> CLOSED (manual"
+check_leds "LEDs: Open/Close and Rain" "1 1 0 0 0"
 stop
 
 # Test:   no rain pin

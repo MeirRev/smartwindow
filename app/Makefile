@@ -2,7 +2,7 @@
 CC        = gcc
 CROSS_CC  = $(HOME)/rpi-buildroot-smartwindow/host/bin/aarch64-linux-gcc
 CFLAGS    = -Wall -Wextra -g -Isrc
-SW_SRCS   = src/main.c src/queue.c src/controller.c src/indoor_temp.c src/outdoor_temp.c src/rain.c src/config.c src/motor.c src/buttons.c
+SW_SRCS   = src/main.c src/queue.c src/controller.c src/indoor_temp.c src/outdoor_temp.c src/rain.c src/config.c src/motor.c src/buttons.c src/leds.c
 BUILD     = build
 
 PI       ?= root@10.211.164.67
