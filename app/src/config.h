@@ -34,6 +34,9 @@
 /* Config file */
 #define CONFIG_PATH         "/etc/smartwindow.conf"
 
+/* The saved state: mode, close-on-rain, window (FR-15) */
+#define STATE_PATH          "/etc/smartwindow.state"
+
 /* All runtime settings in one place */
 struct config {
 
@@ -41,6 +44,7 @@ struct config {
     int  max_failures;
     char indoor_sensor[128];
     char outdoor_sensor[128];
+    char state_file[128];   /* where the state is saved (FR-15) */
 
     int  rain_confirm_s;    /* wet this long = rain (FR-07) */
     int  rain_stop_s;       /* dry this long = rain stopped (FR-08) */

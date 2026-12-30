@@ -18,9 +18,13 @@ void motor_set_target(int angle);
 /* The four buttons, from buttons.c */
 void *buttons_thread(void *arg);
 
-/* The LEDs, from leds.c */                             
-void leds_init(void);                                  
-void leds_update(const struct ctrl_state *s); 
+/* The LEDs, from leds.c */
+void leds_init(void);
+void leds_update(const struct ctrl_state *s);
+
+/* The saved state, from state.c */
+void load_state(const char *path, struct ctrl_state *s);
+void save_state(const char *path, const struct ctrl_state *s);
 
 /* For printing. Same order as enum event_type in controller.h */
 static const char *event_name[] = {
@@ -38,7 +42,13 @@ int main(int argc, char *argv[])
     struct config cfg;
     load_config(config_path, &cfg);
 
-    /* 2. No buttons yet: the word plays the button press */
+    /* 2. Start from the saved state. No file: manual, closed (FR-14, FR-15) */
+    struct ctrl_state ctrl;
+    controller_init(&ctrl);
+    load_state(cfg.state_file, &ctrl);
+    motor_set_target(ctrl.window == OPEN ? 90 : 0);     /* before the motor thread starts */
+
+    /* 3. The word plays a button press. "manual" presses nothing */
     if (strcmp(mode, "winter") == 0)
         queue_push((struct event){ .type = EV_BTN_WINTER });
     else if (strcmp(mode, "summer") == 0)
@@ -48,7 +58,7 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    /* 3. Start the sensors and the motor */
+    /* 4. Start the sensors, the motor and the buttons */
     pthread_t indoor, outdoor, rain, motor , buttons;
     if (pthread_create(&indoor,  NULL, indoor_thread,  &cfg) != 0 ||
         pthread_create(&outdoor, NULL, outdoor_thread, &cfg) != 0 ||
@@ -59,20 +69,30 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    /* 4. The controller: one event at a time, forever */
-    struct ctrl_state ctrl;
-    controller_init(&ctrl);
-    leds_init();         /* prepare the LED pins, all off */
-    leds_update(&ctrl);  /* turn on the LEDs of the starting state */
+    /* 5. The controller: one event at a time, forever */
+    leds_init();                /* prepare the LED pins, all off */
+    leds_update(&ctrl);         /* turn on the LEDs of the starting state */
     while (1) {
         struct event ev = queue_pop();      /* sleeps while the queue is empty */
+        struct ctrl_state old = ctrl;       /* to see what the event changed */
         const char *reason = controller_handle_event(&ctrl, &ev, &cfg);
         motor_set_target(ctrl.window == OPEN ? 90 : 0);
         leds_update(&ctrl);     /* the state may have changed: show it */
 
+        bool changed = ctrl.mode != old.mode ||
+                       ctrl.close_on_rain != old.close_on_rain ||
+                       ctrl.window != old.window;
+        if (changed)
+            save_state(cfg.state_file, &ctrl);
+
+        /* A temperature that changed nothing is not printed */
+        bool is_temp = ev.type == EV_INDOOR_TEMP || ev.type == EV_OUTDOOR_TEMP;
+        if (is_temp && !changed)
+            continue;
+
         flockfile(stdout);      /* keep the line whole: other threads print too */
         printf("%s", event_name[ev.type]);
-        if (ev.type == EV_INDOOR_TEMP || ev.type == EV_OUTDOOR_TEMP)
+        if (is_temp)
             printf(" %.2f C", ev.value);    /* only these have a value */
         printf(" -> %s (%s)\n", ctrl.window == OPEN ? "OPEN" : "CLOSED", reason);
         funlockfile(stdout);

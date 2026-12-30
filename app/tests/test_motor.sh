@@ -19,6 +19,7 @@ dry() { printf 1 >&3; }
 
 # Start the program: $1 = mode, $2 = config file
 start() {
+    rm -f /tmp/fake_state                # no saved state: starts closed
     dry
     stdbuf -oL ./build/smartwindow "$1" "$2" > $OUT 2>&1 &
     PID=$!

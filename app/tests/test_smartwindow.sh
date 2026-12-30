@@ -10,6 +10,7 @@ PIN=/tmp/fake_rain/pin                   # the fake rain pin (a pipe)
 OUT=/tmp/fake_rain/output.txt            # what the program printed
 PWM=/tmp/fake_pwm/pwm2                   # the fake motor (a folder)
 LEDS=/tmp/fake_leds                      # the fake LEDs (one file for each)
+STATE=/tmp/fake_state                    # the saved state
 RESULT=0                                 # 0 = all passed, 1 = something failed
 mkdir -p /tmp/fake_iio /tmp/fake_w1 /tmp/fake_rain $LEDS $PWM
 rm -f $PIN
@@ -22,9 +23,14 @@ outdoor() { printf '00 01 7f 80 7f ff\n t=%s\n' "$1" > $OUTDOOR; }
 wet()     { printf 0 >&3; }
 dry()     { printf 1 >&3; }
 
-# Start the program in mode $1. It never stops by itself.
-# stdbuf -oL: write every line to the file at once.
+# Start the program in mode $1, with no saved state. It never stops by itself.
 start() {
+    rm -f $STATE
+    restart "$1"
+}
+# Start again, and keep the saved state from the last run.
+# stdbuf -oL: write every line to the file at once.
+restart() {
     stdbuf -oL ./build/smartwindow "$1" tests/test.conf > $OUT 2>&1 &
     PID=$!
     sleep 1
@@ -115,7 +121,8 @@ check "3 bad readings: failed"        "Indoor sensor FAILED after 3"
 check "goes to manual, window stays"  "EV_INDOOR_FAILED.*-> OPEN (sensor failed: manual"
 check_leds "LEDs: Open/Close, Rain and red" "1 1 0 0 1"
 outdoor 15000; sleep 2.5
-check "outdoor thread still works, cold does not close" "EV_OUTDOOR_TEMP 15.00.*-> OPEN (manual"
+check "outdoor thread still works"  "Outdoor: 15.00 C"
+check_motor "manual: cold does not close" 2000000
 stop
 
 # Test:   summer, 25 C inside, 20 C outside
@@ -130,25 +137,43 @@ stop
 # Expect: stays closed, Open/Close LED on
 echo "=== 7: manual: temperature does not move the window (FR-14) ==="
 indoor 22000; outdoor 20000; dry; start manual
-check "20 C outside stays closed" "EV_OUTDOOR_TEMP 20.00.*-> CLOSED (manual"
+check "20 C outside was measured" "Outdoor: 20.00 C"
+check_motor "the window stays closed" 1000000
 check_leds "LEDs: Open/Close and Rain" "1 1 0 0 0"
-stop
-
-# Test:   no rain pin
-# Expect: error message, temperature still opens the window
-echo "=== 8: no rain GPIO: the other sensors keep working ==="
-rm -f $PIN; start winter
-check "clear error"          "Cannot open gpiochip0"
-check "temperature still opens" "EV_OUTDOOR_TEMP 20.00.*-> OPEN"
 stop
 
 # Test:   winter, 20 C outside, then 15 C. Give the window time to move
 # Expect: the motor really opens it, then really closes it
-echo "=== 9: the motor follows the controller ==="
-indoor 22000; outdoor 20000; start winter; sleep 3
+echo "=== 8: the motor follows the controller ==="
+indoor 22000; outdoor 20000; dry; start winter; sleep 3
 check_motor "warm: the window is open"   2000000
 outdoor 15000; sleep 5.5                 # next reading (2 s) + movement (3 s)
 check_motor "cold: the window is closed" 1000000
+stop
+
+# Test:   winter, window open, then the program starts again
+# Expect: still winter, and the window is open from the first second
+echo "=== 9: start again: same mode, same window (FR-15) ==="
+outdoor 20000; dry; start winter; sleep 3; stop
+dry; restart manual
+check_leds "LEDs: still Winter and Rain" "0 1 0 1 0"
+check_motor "the window did not close"   2000000
+stop
+
+# Test:   saved state with close-on-rain off
+# Expect: Rain LED off
+echo "=== 10: start again: close-on-rain stays off (FR-15) ==="
+printf 'mode = manual\nclose_on_rain = 0\nwindow = closed\n' > $STATE
+dry; restart manual
+check_leds "LEDs: only Open/Close" "1 0 0 0 0"
+stop
+
+# Test:   no rain pin. Last, because it removes the fake pins
+# Expect: error message, temperature still opens the window
+echo "=== 11: no rain GPIO: the other sensors keep working ==="
+rm -f $PIN; start winter
+check "clear error"          "Cannot open gpiochip0"
+check "temperature still opens" "EV_OUTDOOR_TEMP 20.00.*-> OPEN"
 stop
 
 echo

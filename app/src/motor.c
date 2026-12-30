@@ -41,8 +41,8 @@ static int set_angle(const struct config *cfg, int angle)
     return write_number(path, pulse);
 }
 
-/* Prepare the PWM and send the window to closed. Returns 0 if OK */
-static int motor_init(const struct config *cfg)
+/* Prepare the PWM and send the window to angle. Returns 0 if OK */
+static int motor_init(const struct config *cfg, int angle)
 {
     char path[160];
     
@@ -67,8 +67,8 @@ static int motor_init(const struct config *cfg)
     if (write_number(path, PERIOD_NS) != 0)
         return -1;
 
-    /* 3. First position: closed (FR-14) */
-    if (set_angle(cfg, 0) != 0)
+    /* 3. First position: where the window was last time (FR-15) */
+    if (set_angle(cfg, angle) != 0)
         return -1;
 
     /* 4. Last step: turn the pulses on */
@@ -79,14 +79,18 @@ static int motor_init(const struct config *cfg)
 void *motor_thread(void *arg)
 {
     const struct config *cfg = arg;
-    if (motor_init(cfg) != 0) {
+    /* main() already set the target from the saved state */
+    pthread_mutex_lock(&lock);
+    int angle = target;         /* where the window is now */
+    pthread_mutex_unlock(&lock);
+
+    if (motor_init(cfg, angle) != 0) {
         fprintf(stderr, "Motor is not working: check the PWM\n");
         return NULL;
     }
 
     /* 90 steps have 89 waits between them. +1 rounds up: never under 3 s */
     int step_us = cfg->move_time_s * 1000000 / (OPEN_ANGLE - 1) + 1;
-    int angle = 0;              /* where the window is now */
 
     while (1) {
         /* Sleep while the window is already where it should be */
