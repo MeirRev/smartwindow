@@ -1,22 +1,25 @@
-/* gpiod.h - a fake libgpiod, only for the rain tests on the VM.
- * The VM has no GPIO pins, so "line 17" is a pipe: /tmp/fake_rain/pin
- * The test writes 0 (wet) or 1 (dry) into it, and this wakes poll(),
- * like a real change on the pin. rain.c itself does not change. */
+/* gpiod.h - a fake libgpiod, only for the tests on the VM.
+ * The VM has no GPIO pins, so every line is a pipe:
+ *   rain, line 17:  /tmp/fake_rain/pin
+ *   a button:       /tmp/fake_buttons/5  (the line number)
+ * The test writes 0 or 1 into it, and this wakes poll(), like a real
+ * change on the pin. rain.c and buttons.c do not change. */
 #ifndef FAKE_GPIOD_H
 #define FAKE_GPIOD_H
 
 #include <fcntl.h>
 #include <unistd.h>
+#include <stdio.h>
 
 #define FAKE_PIN "/tmp/fake_rain/pin"
 #define GPIOD_LINE_REQUEST_FLAG_BIAS_PULL_UP 0
 
-struct gpiod_chip       { int fd; };                /* fd of the pipe */
+struct gpiod_chip       { int fd; };                /* fd of the rain pipe */
 struct gpiod_line       { int fd; int value; };     /* value: 0 or 1  */
 struct gpiod_line_event { char c; };
 
 static struct gpiod_chip fake_chip;
-static struct gpiod_line fake_line;
+static struct gpiod_line fake_lines[32];            /* one for every line number */
 
 /* Wait for the next 0 or 1 from the test, and remember it */
 static inline int fake_read(struct gpiod_line *line)
@@ -35,14 +38,21 @@ static inline struct gpiod_chip *gpiod_chip_open_by_name(const char *name)
     return fake_chip.fd < 0 ? NULL : &fake_chip;
 }
 
+/* Every line has its own pipe. No pipe = no line */
 static inline struct gpiod_line *gpiod_chip_get_line(struct gpiod_chip *chip, unsigned int number)
 {
-    (void)number;
-    fake_line.fd = chip->fd;
-    return &fake_line;
+    struct gpiod_line *line = &fake_lines[number];
+    if (number == 17) {                 /* rain */
+        line->fd = chip->fd;
+    } else {                            /* a button */
+        char path[40];
+        snprintf(path, sizeof(path), "/tmp/fake_buttons/%u", number);
+        line->fd = open(path, O_RDWR);
+    }
+    return line->fd < 0 ? NULL : line;
 }
 
-/* The first 0 or 1 is the state of the sensor at startup */
+/* The first 0 or 1 is the state of the pin at startup */
 static inline int gpiod_line_request_both_edges_events_flags(struct gpiod_line *line, const char *name, int flags)
 {
     (void)name; (void)flags;

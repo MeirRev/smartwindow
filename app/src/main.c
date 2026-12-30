@@ -15,6 +15,9 @@ void *rain_thread(void *arg);
 void *motor_thread(void *arg);
 void motor_set_target(int angle);
 
+/* The four buttons, from buttons.c */
+void *buttons_thread(void *arg);
+
 /* For printing. Same order as enum event_type in controller.h */
 static const char *event_name[] = {
     "EV_INDOOR_TEMP", "EV_OUTDOOR_TEMP", "EV_INDOOR_FAILED",
@@ -42,11 +45,12 @@ int main(int argc, char *argv[])
     }
 
     /* 3. Start the sensors and the motor */
-    pthread_t indoor, outdoor, rain, motor;
+    pthread_t indoor, outdoor, rain, motor , buttons;
     if (pthread_create(&indoor,  NULL, indoor_thread,  &cfg) != 0 ||
         pthread_create(&outdoor, NULL, outdoor_thread, &cfg) != 0 ||
         pthread_create(&rain,    NULL, rain_thread,    &cfg) != 0 ||
-        pthread_create(&motor,   NULL, motor_thread,   &cfg) != 0) {
+        pthread_create(&motor,   NULL, motor_thread,   &cfg) != 0||
+        pthread_create(&buttons,   NULL, buttons_thread,   &cfg) != 0) {
         fprintf(stderr, "Cannot start the threads\n");
         return 1;
     }
