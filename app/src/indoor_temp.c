@@ -46,6 +46,8 @@ void *indoor_thread(void *arg)
                 queue_push((struct event){ .type = EV_INDOOR_FAILED });
                 return NULL;    /* only this thread ends */
             }
+            /* Not connected at boot? Connect the driver to the sensor */
+            system("/etc/init.d/S36bme280.sh start");
             if (has_valid)
                 printf("Indoor: %.2f C (read failed %d/%d, using last valid value)\n",
                        last_valid, failures, cfg->max_failures);
