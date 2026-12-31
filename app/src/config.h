@@ -28,7 +28,7 @@
 /* Temperature sensors (FR-16) */
 #define TEMP_READ_S          5
 #define MAX_FAILURES         3
-#define INDOOR_SENSOR_PATH  "/sys/bus/iio/devices/iio:device0/in_temp_input"
+#define INDOOR_SENSOR_PATH  "/dev/i2c-1"
 #define OUTDOOR_SENSOR_PATH "/sys/bus/w1/devices/28-000000d8764d/w1_slave"
 
 /* Config file */

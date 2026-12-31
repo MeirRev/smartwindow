@@ -38,6 +38,9 @@ int main(int argc, char *argv[])
     const char *mode        = (argc >= 2) ? argv[1] : "manual";
     const char *config_path = (argc >= 3) ? argv[2] : CONFIG_PATH;
 
+    /* Write every line at once, also when the output goes to a log file */
+    setvbuf(stdout, NULL, _IOLBF, 0);
+
     /* 1. Read the settings once. All the threads share them */
     struct config cfg;
     load_config(config_path, &cfg);

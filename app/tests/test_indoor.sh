@@ -37,13 +37,13 @@ check "Indoor sensor FAILED after 3"
 echo "=== Indoor 2: no config file, no sensor (FR-19) ==="
 run /tmp/no_such_file.conf
 check "every 5 s"
-check "Sensor not found: check its wires"
+check "Cannot open /dev/i2c-1"
 check "Indoor sensor FAILED after 3"
 
-echo "=== Indoor 3: the file has no number (FR-16) ==="
-echo abc > $FAKE
+echo "=== Indoor 3: the sensor lost its power for a moment (FR-16) ==="
+echo reset > $FAKE
 run tests/test.conf
-check "No number"
+check "No measurement"
 check "Indoor sensor FAILED after 3"
 
 echo "=== Indoor 4: impossible temperature (FR-16) ==="

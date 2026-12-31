@@ -22,8 +22,8 @@ $(BUILD)/test_queue: tests/test_queue.c src/queue.c src/queue.h src/controller.h
 	$(CC) $(CFLAGS) -pthread -o $@ tests/test_queue.c src/queue.c
 
 # ---- Smart Window: the whole program ----
-# For the VM (tests with fake sensors: -Itests finds tests/gpiod.h)
-$(BUILD)/smartwindow: $(SW_SRCS) src/queue.h src/controller.h src/config.h tests/gpiod.h
+# For the VM (tests with fake sensors: -Itests finds tests/gpiod.h and tests/linux/i2c-dev.h)
+$(BUILD)/smartwindow: $(SW_SRCS) src/queue.h src/controller.h src/config.h tests/gpiod.h tests/linux/i2c-dev.h
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -Itests -pthread -o $@ $(SW_SRCS)
 
@@ -41,7 +41,13 @@ MODE ?= winter
 CONF = ../br/rootfs-overlay/etc/smartwindow.conf
 run-smartwindow: $(BUILD)/smartwindow_arm
 	scp -O $< $(CONF) $(PI):/root/
-	ssh -t $(PI) "mv /root/smartwindow.conf /etc/ && /root/smartwindow_arm $(MODE)"
+	ssh -t $(PI) "/etc/init.d/S99smartwindow stop; mv /root/smartwindow.conf /etc/ && /root/smartwindow_arm $(MODE)"
+
+# Install on the Pi: the program that starts by itself at boot
+INIT = ../br/rootfs-overlay/etc/init.d/S99smartwindow
+install-smartwindow: $(BUILD)/smartwindow_arm
+	scp -O $< $(CONF) $(INIT) $(PI):/root/
+	ssh $(PI) "/root/S99smartwindow stop; mv /root/smartwindow_arm /usr/bin/smartwindow && mv /root/smartwindow.conf /etc/ && mv /root/S99smartwindow /etc/init.d/ && sync && /etc/init.d/S99smartwindow start"
 
 # ---- Tests (on the VM) ----
 # All components
@@ -93,4 +99,4 @@ console:
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all smartwindow run-smartwindow run-button test test-indoor test-outdoor test-rain test-controller test-queue test-motor test-smartwindow ssh console clean
+.PHONY: all smartwindow run-smartwindow install-smartwindow run-button test test-indoor test-outdoor test-rain test-controller test-queue test-motor test-smartwindow ssh console clean

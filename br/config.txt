@@ -22,11 +22,11 @@ enable_rp1_uart=1
 dtparam=i2c_arm=on
 
 
-# Smart Window: BME280 indoor temperature on I2C (address 0x76)
-dtoverlay=i2c-sensor,bme280
+# The program reads it directly, so the kernel driver must not use it too:
+#dtoverlay=i2c-sensor,bme280
 
 # Smart Window: outdoor temperature, DS18B20 on 1-Wire (GPIO4, pin 7)
-dtoverlay=w1-gpio,gpiopin=4
+dtoverlay=w1-gpio,gpiopin=4 
 
 
 # Smart Window: servo, hardware PWM on GPIO18 (pin 12) = PWM0 channel 2 (overlay defaults)

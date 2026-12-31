@@ -1,0 +1,31 @@
+#!/bin/sh
+# Start Smart Window at boot. 99 = last, after the sensors and the network.
+# By hand: /etc/init.d/S99smartwindow stop
+
+PROGRAM=/usr/bin/smartwindow
+LOG=/tmp/smartwindow.log
+
+case "$1" in
+    start)
+        printf "Starting smartwindow: "
+        # Two copies cannot hold the same pins
+        if pidof smartwindow > /dev/null; then
+            echo "already running"
+            exit 0
+        fi
+        # No mode word: continue from the saved state.
+        # & = run in the background, so the boot can finish
+        $PROGRAM > $LOG 2>&1 &
+        echo "OK"
+        ;;
+    stop)
+        printf "Stopping smartwindow: "
+        killall smartwindow 2> /dev/null
+        sleep 1         # time to end and release the pins
+        echo "OK"
+        ;;
+    *)
+        echo "Usage: $0 {start|stop}"
+        exit 1
+        ;;
+esac
