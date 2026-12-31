@@ -17,10 +17,10 @@ static struct {
     struct gpiod_line *line;
     int last;                   /* 1 = released, 0 = pressed */
 } buttons[NUM_BUTTONS] = {
-    { .gpio = 5,  .event = EV_BTN_OPEN_CLOSE },     /* pin 29 */
-    { .gpio = 6,  .event = EV_BTN_RAIN       },     /* pin 31 */
-    { .gpio = 13, .event = EV_BTN_SUMMER     },     /* pin 33 */
-    { .gpio = 19, .event = EV_BTN_WINTER     },     /* pin 35 */
+    { .gpio = 12, .event = EV_BTN_OPEN_CLOSE },     /* pin 32 */
+    { .gpio = 21, .event = EV_BTN_RAIN       },     /* pin 40 */
+    { .gpio = 16, .event = EV_BTN_SUMMER     },     /* pin 36 */
+    { .gpio = 20, .event = EV_BTN_WINTER     },     /* pin 38 */
 };
 
 void *buttons_thread(void *arg)

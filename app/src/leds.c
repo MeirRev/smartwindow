@@ -12,11 +12,11 @@ static struct {
     int gpio;
     struct gpiod_line *line;
 } leds[NUM_LEDS] = {
-    { .gpio = 23 },     /* pin 16: Open/Close = manual mode */
-    { .gpio = 24 },     /* pin 18: Rain = close-on-rain is on */
-    { .gpio = 25 },     /* pin 22: Summer */
+    { .gpio = 6 },     /* pin 31: Open/Close = manual mode */
+    { .gpio = 13 },     /* pin 33: Rain = close-on-rain is on */
+    { .gpio = 19 },     /* pin 35: Summer */
     { .gpio = 26 },     /* pin 37: Winter */
-    { .gpio = 16 },     /* pin 36: red = a temperature sensor failed */
+    { .gpio = 5 },     /* pin 29: red = a temperature sensor failed */
 };
 
 /* Take all the lines as outputs, all off */

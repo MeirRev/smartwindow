@@ -83,20 +83,25 @@ const char *controller_handle_event(struct ctrl_state *s,
         return window_by_rain_and_temperature(s, false, cfg);
 
     case EV_BTN_OPEN_CLOSE:              /* the user always wins (FR-09) */
+        if (s->mode != MANUAL)           /* only when the mode changes (FR-12) */
+            s->close_on_rain = true;
         s->mode = MANUAL;
-        s->close_on_rain = true;         /* FR-12 */
         s->window = (s->window == OPEN) ? CLOSED : OPEN;
         return "open/close button: manual, window toggled (FR-11)";
     case EV_BTN_WINTER:
-    case EV_BTN_SUMMER:
+    case EV_BTN_SUMMER: {
         if (!s->indoor_ok || !s->outdoor_ok)
             return "mode button ignored: a sensor failed (FR-17)";
-        s->mode = (ev->type == EV_BTN_WINTER) ? WINTER : SUMMER;
-        s->close_on_rain = true;         /* FR-12 */
+        enum mode new_mode = (ev->type == EV_BTN_WINTER) ? WINTER : SUMMER;
+        if (s->mode != new_mode)         /* only when the mode changes (FR-12) */
+            s->close_on_rain = true;
+        s->mode = new_mode;
         return window_by_rain_and_temperature(s, false, cfg);
+    }
     case EV_BTN_RAIN:
         s->close_on_rain = !s->close_on_rain;   /* FR-11 */
-        return window_by_rain_and_temperature(s, false, cfg);
+        /* Turned on while it rains: close now, also in manual */
+        return window_by_rain_and_temperature(s, s->raining, cfg);
     }
     return "unknown event";
 }

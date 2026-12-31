@@ -88,7 +88,9 @@ static const struct scenario_step scenario_steps[] = {
     {"manual: rain stopped, no move",       false, EV_RAIN_STOPPED,    0, MANUAL, OPEN,   true},
     {"manual: rain button, setting off",    false, EV_BTN_RAIN,        0, MANUAL, OPEN,   false},
     {"manual: rain began, stays open",      false, EV_RAIN_CONFIRMED,  0, MANUAL, OPEN,   false},
-    {"open/close: setting on (FR-12)",      false, EV_BTN_OPEN_CLOSE,  0, MANUAL, CLOSED, true},
+    {"manual: rain button on in rain, close",false, EV_BTN_RAIN,       0, MANUAL, CLOSED, true},
+    {"manual: rain button off again",       false, EV_BTN_RAIN,        0, MANUAL, CLOSED, false},
+    {"open/close again: still off (FR-12)", false, EV_BTN_OPEN_CLOSE,  0, MANUAL, OPEN,   false},
     /* Winter (FR-02, FR-03, FR-06, FR-12) */
     {"winter: outdoor 20 known",            true,  EV_OUTDOOR_TEMP,   20, MANUAL, CLOSED, true},
     {"winter button: 20 -> open",           false, EV_BTN_WINTER,      0, WINTER, OPEN,   true},
@@ -101,7 +103,8 @@ static const struct scenario_step scenario_steps[] = {
     {"winter: rain button on -> close",     false, EV_BTN_RAIN,        0, WINTER, CLOSED, true},
     {"winter: rain stopped -> open",        false, EV_RAIN_STOPPED,    0, WINTER, OPEN,   true},
     {"winter: rain button off",             false, EV_BTN_RAIN,        0, WINTER, OPEN,   false},
-    {"winter button: setting on (FR-12)",   false, EV_BTN_WINTER,      0, WINTER, OPEN,   true},
+    {"winter button again: still off (FR-12)",false, EV_BTN_WINTER,    0, WINTER, OPEN,   false},
+    {"winter to manual: setting on (FR-12)",false, EV_BTN_OPEN_CLOSE,  0, MANUAL, CLOSED, true},
     /* Summer (FR-04, FR-05) */
     {"summer: indoor 22",                   true,  EV_INDOOR_TEMP,    22, MANUAL, CLOSED, true},
     {"summer: outdoor 25",                  false, EV_OUTDOOR_TEMP,   25, MANUAL, CLOSED, true},
