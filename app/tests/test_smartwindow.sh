@@ -63,7 +63,7 @@ check_motor() {
 
 # check_leds "what we test" "Open/Close Rain Summer Winter red": 1 = on
 check_leds() {
-    NOW=$(cd $LEDS && echo $(cat 23) $(cat 24) $(cat 25) $(cat 26) $(cat 16))
+    NOW=$(cd $LEDS && echo $(cat 6) $(cat 13) $(cat 19) $(cat 26) $(cat 5))
     if [ "$NOW" = "$2" ]; then
         echo "PASS: $1"
     else
