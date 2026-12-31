@@ -1,9 +1,14 @@
-/* main.c - Smart Window: starts the threads and runs the controller
- * (slide 26 of the PDR).
+/* main.c - Smart Window (slide 26 of the PDR). Two processes:
+ *   the guard   - main(). Starts the service, and starts it again if it stops
+ *   the service - run_smartwindow(). The threads and the controller
  * Usage: smartwindow [manual|winter|summer] [config_file] */
 #include <stdio.h>
 #include <string.h>
+#include <signal.h>
+#include <unistd.h>
 #include <pthread.h>
+#include <sys/prctl.h>
+#include <sys/wait.h>
 #include "queue.h"
 
 /* The sensor threads, from indoor_temp.c, outdoor_temp.c and rain.c */
@@ -33,14 +38,9 @@ static const char *event_name[] = {
     "EV_BTN_WINTER", "EV_BTN_SUMMER", "EV_BTN_OPEN_CLOSE", "EV_BTN_RAIN"
 };
 
-int main(int argc, char *argv[])
+/* The service: runs forever. Returns only if it could not start */
+static int run_smartwindow(const char *mode, const char *config_path)
 {
-    const char *mode        = (argc >= 2) ? argv[1] : "manual";
-    const char *config_path = (argc >= 3) ? argv[2] : CONFIG_PATH;
-
-    /* Write every line at once, also when the output goes to a log file */
-    setvbuf(stdout, NULL, _IOLBF, 0);
-
     /* 1. Read the settings once. All the threads share them */
     struct config cfg;
     load_config(config_path, &cfg);
@@ -56,10 +56,6 @@ int main(int argc, char *argv[])
         queue_push((struct event){ .type = EV_BTN_WINTER });
     else if (strcmp(mode, "summer") == 0)
         queue_push((struct event){ .type = EV_BTN_SUMMER });
-    else if (strcmp(mode, "manual") != 0) {
-        fprintf(stderr, "Usage: %s [manual|winter|summer] [config_file]\n", argv[0]);
-        return 1;
-    }
 
     /* 4. Start the sensors, the motor and the buttons */
     pthread_t indoor, outdoor, rain, motor , buttons;
@@ -99,5 +95,34 @@ int main(int argc, char *argv[])
             printf(" %.2f C", ev.value);    /* only these have a value */
         printf(" -> %s (%s)\n", ctrl.window == OPEN ? "OPEN" : "CLOSED", reason);
         funlockfile(stdout);
+    }
+}
+
+/* The guard: does almost nothing, so there is almost nothing in it to fail */
+int main(int argc, char *argv[])
+{
+    const char *mode        = (argc >= 2) ? argv[1] : "manual";
+    const char *config_path = (argc >= 3) ? argv[2] : CONFIG_PATH;
+
+    if (strcmp(mode, "manual") != 0 && strcmp(mode, "winter") != 0 && strcmp(mode, "summer") != 0) {
+        fprintf(stderr, "Usage: %s [manual|winter|summer] [config_file]\n", argv[0]);
+        return 1;
+    }
+
+    /* Write every line at once, also when the output goes to a log file */
+    setvbuf(stdout, NULL, _IOLBF, 0);
+
+    while (1) {
+        pid_t pid = fork();             /* from here there are two processes */
+        if (pid < 0) { perror("fork"); return 1; }
+        if (pid == 0) {                 /* the new one: the service */
+            prctl(PR_SET_PDEATHSIG, SIGTERM);   /* the guard ended? end too */
+            return run_smartwindow(mode, config_path);
+        }
+
+        waitpid(pid, NULL, 0);          /* the guard sleeps until the service ends */
+        fprintf(stderr, "Guard: the service stopped, starting it again\n");
+        mode = "manual";                /* no button press: continue from the saved state */
+        sleep(1);                       /* if it fails every time, do not run nonstop */
     }
 }

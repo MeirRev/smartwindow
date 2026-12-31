@@ -63,7 +63,7 @@ check_motor() {
 
 # check_leds "what we test" "Open/Close Rain Summer Winter red": 1 = on
 check_leds() {
-    NOW=$(cd $LEDS && echo $(cat 6) $(cat 13) $(cat 19) $(cat 26) $(cat 5))
+    NOW=$(cd $LEDS && echo $(cat 23) $(cat 24) $(cat 25) $(cat 26) $(cat 16))
     if [ "$NOW" = "$2" ]; then
         echo "PASS: $1"
     else
@@ -168,10 +168,22 @@ dry; restart manual
 check_leds "LEDs: only Open/Close" "1 0 0 0 0"
 stop
 
+# Test:   winter, window open, then the service crashes (kill -9)
+# Expect: the guard starts it again: still winter, window open, and it works
+echo "=== 11: the guard starts a crashed service again ==="
+outdoor 20000; dry; start winter; sleep 3
+dry; pkill -9 -P $PID; sleep 2.5         # -P: only the service, not the guard
+check "the guard noticed"         "Guard: the service stopped"
+check_leds "LEDs: still Winter and Rain" "0 1 0 1 0"
+check_motor "the window did not close"   2000000
+outdoor 15000; sleep 2.5
+check "the new service works"     "EV_OUTDOOR_TEMP 15.00.*-> CLOSED"
+stop
+
 # Test:   no rain pin. Last, because it removes the fake pins
 # Expect: error message, temperature still opens the window
-echo "=== 11: no rain GPIO: the other sensors keep working ==="
-rm -f $PIN; start winter
+echo "=== 12: no rain GPIO: the other sensors keep working ==="
+rm -f $PIN; outdoor 20000; start winter
 check "clear error"          "Cannot open gpiochip0"
 check "temperature still opens" "EV_OUTDOOR_TEMP 20.00.*-> OPEN"
 stop
