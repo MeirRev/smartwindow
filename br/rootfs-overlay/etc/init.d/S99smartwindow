@@ -3,7 +3,6 @@
 # By hand: /etc/init.d/S99smartwindow stop
 
 PROGRAM=/usr/bin/smartwindow
-LOG=/tmp/smartwindow.log
 
 case "$1" in
     start)
@@ -15,7 +14,7 @@ case "$1" in
         fi
         # No mode word: continue from the saved state.
         # & = run in the background, so the boot can finish
-        $PROGRAM > $LOG 2>&1 &
+        $PROGRAM 2>&1 | logger -t smartwindow &
         echo "OK"
         ;;
     stop)

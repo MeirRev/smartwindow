@@ -34,4 +34,4 @@ runs it in the terminal instead, to see the output. Ctrl+C stops it.
 
     /etc/init.d/S99smartwindow stop
     /etc/init.d/S99smartwindow start
-    cat /tmp/smartwindow.log
+    grep smartwindow /var/log/messages

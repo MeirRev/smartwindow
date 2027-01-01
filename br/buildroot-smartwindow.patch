@@ -147,14 +147,13 @@ diff -ruN a/board/smartwindow/rootfs-overlay/etc/init.d/S35wlanModules b/board/s
 \ No newline at end of file
 diff -ruN a/board/smartwindow/rootfs-overlay/etc/init.d/S99smartwindow b/board/smartwindow/rootfs-overlay/etc/init.d/S99smartwindow
 --- a/board/smartwindow/rootfs-overlay/etc/init.d/S99smartwindow	1970-01-01 02:00:00.000000000 +0200
-+++ b/board/smartwindow/rootfs-overlay/etc/init.d/S99smartwindow	2026-12-31 19:05:14.000000000 +0200
-@@ -0,0 +1,31 @@
++++ b/board/smartwindow/rootfs-overlay/etc/init.d/S99smartwindow	2027-01-01 11:04:19.017231620 +0200
+@@ -0,0 +1,30 @@
 +#!/bin/sh
 +# Start Smart Window at boot. 99 = last, after the sensors and the network.
 +# By hand: /etc/init.d/S99smartwindow stop
 +
 +PROGRAM=/usr/bin/smartwindow
-+LOG=/tmp/smartwindow.log
 +
 +case "$1" in
 +    start)
@@ -166,7 +165,7 @@ diff -ruN a/board/smartwindow/rootfs-overlay/etc/init.d/S99smartwindow b/board/s
 +        fi
 +        # No mode word: continue from the saved state.
 +        # & = run in the background, so the boot can finish
-+        $PROGRAM > $LOG 2>&1 &
++        $PROGRAM 2>&1 | logger -t smartwindow &
 +        echo "OK"
 +        ;;
 +    stop)
